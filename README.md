@@ -62,6 +62,9 @@ Use the bot in its private chat, or add it to a private group with Topics. In a 
 the one for the bot's replies, `/here alerts` the one for errors, and `/here <category>` (or one of its
 hashtag aliases) sends everything written there to that category, and the replies for items of that category
 land there too, so each such topic becomes the list of that category. The other topics collect items as usual.
+To skip doing it by hand, make the bot an admin with the right to manage topics and send `/topics` in the group:
+it creates the saved and alerts topics and one per category, and links them. Sent again, it creates only the
+missing ones (e.g. after adding a category); you can rename the topics freely.
 
 Categories listed under `[categories.forced]` are never guessed by the classifier: you pick them with a
 hashtag or a topic, and the item is saved as it is, titled with its first line, with no analysis. Handy for

@@ -59,6 +59,11 @@ def react(chat_id, message_id, emoji="👌"):
           reaction=[{"type": "emoji", "emoji": emoji}])
 
 
+def create_topic(chat_id, name):
+    """A new topic in a group with Topics; the bot must be an admin with the right to manage topics."""
+    return _call("createForumTopic", chat_id=chat_id, name=name[:128])["message_thread_id"]
+
+
 def delete(chat_id, message_ids):
     """Deletes messages (up to 100 per call). Telegram allows it within 48 hours of sending; in a group the bot
     must be an admin with the right to delete messages. Raises net.HttpError when Telegram refuses."""

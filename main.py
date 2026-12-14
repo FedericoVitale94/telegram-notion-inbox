@@ -73,7 +73,7 @@ def run(timeout=10):
 
 def handle(msg):
     mid, chat = msg["message_id"], msg["chat"]
-    confirmation = destinations.topic_command(msg)
+    confirmation = destinations.topic_command(msg) or destinations.create_topics(msg)
     if confirmation:
         telegram.reply(chat["id"], confirmation, mid, msg.get("message_thread_id"))
         return

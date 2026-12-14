@@ -91,7 +91,9 @@ delete_saved = false
 # Save photos, files and voice messages in the Notion page (up to 20 MB each; your Notion plan may allow less).
 upload_files = true
 # Group with topics: "/here saved", "/here alerts", "/here <category>" in a topic.
+# "/topics" anywhere in the group creates all of them at once (the bot must be an admin that can manage topics).
 here_command = "here"
+topics_command = "topics"
 saved_word = "saved"
 alerts_word = "alerts"
 

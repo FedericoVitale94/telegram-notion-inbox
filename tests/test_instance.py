@@ -142,6 +142,34 @@ class TestCategorieForzate(Istanza):
         self.calls.classify.assert_not_called()
         self.assertEqual(self.calls.create.call_args[0][0]["Categoria"]["select"]["name"], "idea_bot")
 
+    def test_crea_topic(self):
+        forum = {**GRUPPO, "is_forum": True}
+        ids = iter(range(100, 200))
+        with mock.patch("telegram.create_topic", side_effect=lambda chat, name: next(ids)) as create:
+            self.assertIn("Prima attiva", destinations.create_topics(msg(GRUPPO, text="/topics")))
+            self.assertIsNone(destinations.create_topics(msg(PRIVATA, text="/topics")))
+            self.assertIsNone(destinations.create_topics(msg(forum, text="/topics adesso")))
+            destinations.topic_command(msg(forum, thread=5, text="/qui salvati"))
+            destinations.topic_command(msg(forum, thread=7, text="/qui bot"))
+            self.assertIn("avvisi, idea_video", destinations.create_topics(msg(forum, text="/topics@inbox_bot")))
+            names = [c.args[1] for c in create.call_args_list]
+            self.assertNotIn("salvati", names)
+            self.assertNotIn("idea_bot", names)
+            self.assertEqual(len(names), 7)  # avvisi + 6 categorie
+            self.assertEqual(destinations.where("saved")[1], 5)
+            self.assertEqual(destinations.where("alerts")[1], 100)
+            self.assertEqual(destinations.topic_category(msg(forum, thread=101, text="x")), "idea_video")
+            self.assertIn("già", destinations.create_topics(msg(forum, text="/topics")))
+            self.assertEqual(create.call_count, 7)
+
+    def test_crea_topic_si_ferma_e_riprende(self):
+        forum = {**GRUPPO, "is_forum": True}
+        with mock.patch("telegram.create_topic", side_effect=[1, 2, Exception("not enough rights")]):
+            self.assertIn("Mi sono fermato a idea_video", destinations.create_topics(msg(forum, text="/topics")))
+        with mock.patch("telegram.create_topic", side_effect=lambda chat, name: 50) as create:
+            destinations.create_topics(msg(forum, text="/topics"))
+        self.assertEqual(create.call_args_list[0].args[1], "idea_video")  # salvati e avvisi non rifatti
+
     def test_topic_cambia_ruolo(self):
         destinations.topic_command(msg(GRUPPO, thread=5, text="/qui salvati"))
         destinations.topic_command(msg(GRUPPO, thread=5, text="/qui ricetta"))

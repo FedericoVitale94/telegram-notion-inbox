@@ -3,13 +3,15 @@
 In the group, "/here saved" in a topic makes it the one for the bot's replies, "/here alerts" the one for errors,
 and "/here <category>" (or one of its hashtag aliases) makes everything written in that topic go to that category,
 and the replies for items of that category go there instead of the saved topic.
-Every other topic collects items as usual. The command and the two words can be changed in [telegram]."""
+"/topics" creates all of these topics at once. Every other topic collects items as usual. The commands and the two
+words can be changed in [telegram]."""
 import json
 import os
 import re
 
 import config
 import i18n
+import telegram
 
 CONTENT = ("text", "caption", "photo", "video", "document", "voice", "audio", "video_note", "animation", "sticker")
 
@@ -75,6 +77,35 @@ def topic_command(msg):
             cfg.pop(role)
     _save(cfg)
     return i18n.t("topic_category", category=category)
+
+
+def create_topics(msg):
+    """Handles "/topics" in a group with Topics: creates the saved and alerts topics and one per category, skipping
+    those already set, and links them as /here would. Returns the confirmation, or None if it is not the command."""
+    cmd = config.TELEGRAM.get("topics_command", "topics")
+    if not re.match(rf"^/{re.escape(cmd)}(?:@\w+)?\s*$", msg.get("text") or "", re.I) or msg["chat"]["type"] == "private":
+        return None
+    if not msg["chat"].get("is_forum"):
+        return i18n.t("topics_no_forum")
+    _, saved, alerts = _words()
+    chat = msg["chat"]["id"]
+    cfg = _config()
+    if cfg.get("chat_id") != chat:
+        cfg = {"chat_id": chat}
+    done = set(cfg.get("categories", {}).values())
+    todo = [(role, word) for role, word in (("saved", saved), ("alerts", alerts)) if cfg.get(role) is None]
+    todo += [(None, c) for c in config.CATEGORIES + config.FORCED if c not in done]
+    for role, name in todo:
+        try:
+            thread = telegram.create_topic(chat, name)
+        except Exception as e:  # saved so far stays saved: the command again goes on from here
+            return i18n.t("topics_failed", name=name, error=str(e)[:200])
+        if role:
+            cfg[role] = thread
+        else:
+            cfg.setdefault("categories", {})[str(thread)] = name
+        _save(cfg)
+    return i18n.t("topics_created", names=", ".join(n for _, n in todo)) if todo else i18n.t("topics_none")
 
 
 def ignore(msg):
